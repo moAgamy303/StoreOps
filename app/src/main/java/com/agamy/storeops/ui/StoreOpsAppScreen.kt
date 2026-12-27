@@ -29,6 +29,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.agamy.storeops.ui.products.ProductsScreen
 
 private data class Destination(
     val route: String,
@@ -82,7 +83,7 @@ fun StoreOpsAppScreen() {
                 modifier = Modifier.padding(innerPadding)
             ) {
                 composable("dashboard") { PlaceholderScreen("لوحة المتابعة") }
-                composable("products") { PlaceholderScreen("المنتجات والمخزون") }
+                composable("products") { ProductsScreen() }
                 composable("pos") { PlaceholderScreen("نقطة البيع") }
                 composable("reports") { PlaceholderScreen("التقارير") }
                 composable("more") { PlaceholderScreen("المزيد") }
