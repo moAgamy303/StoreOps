@@ -3,6 +3,8 @@ package com.agamy.storeops.di
 import android.content.Context
 import androidx.room.Room
 import com.agamy.storeops.data.local.CategoryDao
+import com.agamy.storeops.data.local.InvoiceDao
+import com.agamy.storeops.data.local.MIGRATION_1_2
 import com.agamy.storeops.data.local.ProductDao
 import com.agamy.storeops.data.local.StockMovementDao
 import com.agamy.storeops.data.local.StoreOpsDatabase
@@ -26,7 +28,7 @@ object DatabaseModule {
             context,
             StoreOpsDatabase::class.java,
             "storeops.db"
-        ).build()
+        ).addMigrations(MIGRATION_1_2).build()
     }
 
     @Provides
@@ -40,4 +42,9 @@ object DatabaseModule {
     @Provides
     fun provideStockMovementDao(database: StoreOpsDatabase): StockMovementDao =
         database.stockMovementDao()
+
+    @Provides
+    fun provideInvoiceDao(database: StoreOpsDatabase): InvoiceDao =
+        database.invoiceDao()
+
 }
