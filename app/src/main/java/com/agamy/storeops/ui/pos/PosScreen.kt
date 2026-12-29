@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -62,7 +63,6 @@ import com.agamy.storeops.data.local.ProductEntity
 import com.agamy.storeops.data.repository.CartItem
 
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PosScreen(
@@ -85,7 +85,9 @@ fun PosScreen(
 
         if (state.products.isEmpty()) {
             Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
                 Text("لا توجد منتجات مطابقة")
@@ -157,6 +159,9 @@ fun PosScreen(
                 onDiscountChange = viewModel::onDiscountChange,
                 onPaidChange = viewModel::onPaidChange,
                 onPaymentMethodChange = viewModel::onPaymentMethodChange,
+                onSelectCustomer = viewModel::selectCustomer,
+                onAddCustomer = viewModel::addCustomer,
+
                 onCheckout = {
                     viewModel.checkout()
                     showCart = false
@@ -322,8 +327,22 @@ private fun CartContent(
     onDiscountChange: (String) -> Unit,
     onPaidChange: (String) -> Unit,
     onPaymentMethodChange: (PaymentMethod) -> Unit,
+    onSelectCustomer: (Long?) -> Unit,
+    onAddCustomer: (
+        name: String,
+        phone: String,
+        notes: String,
+        onResult: (Boolean) -> Unit
+    ) -> Unit,
     onCheckout: () -> Unit
 ) {
+
+
+    var showAddCustomer by remember { mutableStateOf(false) }
+
+    val needsCustomer =
+        state.remaining > 0 || state.paymentMethod == PaymentMethod.CREDIT
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -344,6 +363,48 @@ private fun CartContent(
                 onDecrease = { onDecrease(item.product.id) },
                 onRemove = { onRemove(item.product.id) }
             )
+        }
+
+        Text(
+            text = "العميل",
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item {
+                FilterChip(
+                    selected = state.selectedCustomerId == null,
+                    onClick = { onSelectCustomer(null) },
+                    label = { Text("بدون عميل") }
+                )
+            }
+
+            items(state.customers, key = { it.id }) { customer ->
+                FilterChip(
+                    selected = state.selectedCustomerId == customer.id,
+                    onClick = { onSelectCustomer(customer.id) },
+                    label = {
+                        Text(
+                            if (customer.balance > 0) {
+                                "${customer.name} • عليه ${formatMoney(customer.balance)}"
+                            } else {
+                                customer.name
+                            }
+                        )
+                    }
+                )
+            }
+
+            item {
+                FilterChip(
+                    selected = false,
+                    onClick = { showAddCustomer = true },
+                    label = { Text("+ عميل جديد") }
+                )
+            }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -379,10 +440,22 @@ private fun CartContent(
         MoneyRow("الباقي للعميل", state.change)
         MoneyRow("المتبقي على العميل", state.remaining)
 
+        if (needsCustomer && state.selectedCustomerId == null) {
+            Text(
+                text = "اختر العميل لأن الفاتورة فيها مبلغ آجل",
+                color = MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.Bold
+            )
+        }
         Button(
             onClick = onCheckout,
-            enabled = state.cartItems.isNotEmpty() && !state.isCheckingOut,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            enabled = state.cartItems.isNotEmpty() &&
+                    !state.isCheckingOut &&
+                    !(needsCustomer && state.selectedCustomerId == null),
+
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
             shape = RoundedCornerShape(18.dp)
         ) {
             if (state.isCheckingOut) {
@@ -395,8 +468,100 @@ private fun CartContent(
             Text("حفظ الفاتورة", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
     }
-}
 
+    if (showAddCustomer) {
+        AddCustomerDialog(
+            onDismiss = { showAddCustomer = false },
+            onSave = onAddCustomer
+        )
+    }
+}
+@Composable
+private fun AddCustomerDialog(
+    onDismiss: () -> Unit,
+    onSave: (
+        name: String,
+        phone: String,
+        notes: String,
+        onResult: (Boolean) -> Unit
+    ) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("إضافة عميل") },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        errorMessage = null
+                    },
+                    label = { Text("اسم العميل") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text("رقم الهاتف (اختياري)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Phone
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("ملاحظات (اختياري)") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                errorMessage?.let { message ->
+                    Text(
+                        text = message,
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (name.isBlank()) {
+                        errorMessage = "اسم العميل مطلوب"
+                    } else {
+                        onSave(name, phone, notes) { success ->
+                            if (success) {
+                                onDismiss()
+                            } else {
+                                errorMessage = "تعذر إضافة العميل"
+                            }
+                        }
+                    }
+                }
+            ) {
+                Text("حفظ العميل")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إلغاء")
+            }
+        }
+    )
+}
 @Composable
 private fun CartItemRow(
     item: CartItem,

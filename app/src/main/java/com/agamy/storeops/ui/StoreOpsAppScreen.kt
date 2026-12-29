@@ -29,9 +29,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.agamy.storeops.ui.customers.CustomersScreen
 import com.agamy.storeops.ui.invoices.InvoicesScreen
+import com.agamy.storeops.ui.more.MoreScreen
 import com.agamy.storeops.ui.pos.PosScreen
 import com.agamy.storeops.ui.products.ProductsScreen
+import com.agamy.storeops.ui.purchases.PurchasesScreen
 
 private data class Destination(
     val route: String,
@@ -97,7 +100,24 @@ fun StoreOpsAppScreen() {
                     )
                 }
                 composable("reports") { PlaceholderScreen("التقارير") }
-                composable("more") { PlaceholderScreen("المزيد") }
+                composable("more") {
+                    MoreScreen(
+                        onOpenPurchases = { navController.navigate("purchases") },
+                        onOpenInvoices = { navController.navigate("invoices") },
+                        onOpenCustomers = { navController.navigate("customers") }
+                    )
+                }
+
+                composable("purchases") {
+                    PurchasesScreen(
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+                composable("customers") {
+                    CustomersScreen(
+                        onBack = { navController.popBackStack() }
+                    )
+                }
             }
         }
     }

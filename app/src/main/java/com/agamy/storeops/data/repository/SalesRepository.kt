@@ -1,6 +1,7 @@
 package com.agamy.storeops.data.repository
 
 import androidx.room.withTransaction
+import com.agamy.storeops.data.local.CustomerDao
 import com.agamy.storeops.data.local.InvoiceDao
 import com.agamy.storeops.data.local.InvoiceEntity
 import com.agamy.storeops.data.local.InvoiceItemEntity
@@ -29,14 +30,17 @@ class SalesRepository @Inject constructor(
     private val database: StoreOpsDatabase,
     private val productDao: ProductDao,
     private val invoiceDao: InvoiceDao,
-    private val stockMovementDao: StockMovementDao
+    private val stockMovementDao: StockMovementDao ,
+    private val customerDao: CustomerDao
+
 ) {
 
     suspend fun checkout(
         cartItems: List<CartItem>,
         discount: Long,
         paidAmount: Long,
-        paymentMethod: PaymentMethod
+        paymentMethod: PaymentMethod,
+        customerId: Long? = null
     ): Long {
         require(cartItems.isNotEmpty()) { "السلة فارغة" }
         require(discount >= 0) { "الخصم غير صحيح" }
@@ -64,14 +68,29 @@ class SalesRepository @Inject constructor(
             require(discount <= subtotal) { "الخصم أكبر من إجمالي الفاتورة" }
 
             val total = subtotal - discount
+            val remaining = (total - paidAmount).coerceAtLeast(0)
 
+            if (remaining > 0 || paymentMethod == PaymentMethod.CREDIT) {
+                require(customerId != null) {
+                    "اختر العميل لأن الفاتورة فيها مبلغ آجل"
+                }
+            }
+
+            if (customerId != null) {
+                val customer = customerDao.getCustomer(customerId)
+                    ?: error("العميل غير موجود")
+
+                require(!customer.isArchived) { "العميل مؤرشف" }
+            }
             val invoiceId = invoiceDao.insertInvoice(
                 InvoiceEntity(
                     subtotal = subtotal,
                     discount = discount,
                     total = total,
                     paidAmount = paidAmount,
-                    paymentMethod = paymentMethod
+                    paymentMethod = paymentMethod ,
+                    customerId = customerId
+
                 )
             )
 

@@ -2,9 +2,11 @@ package com.agamy.storeops.ui.pos
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.agamy.storeops.data.local.CustomerWithBalance
 import com.agamy.storeops.data.local.PaymentMethod
 import com.agamy.storeops.data.local.ProductEntity
 import com.agamy.storeops.data.repository.CartItem
+import com.agamy.storeops.data.repository.CustomersRepository
 import com.agamy.storeops.data.repository.ProductRepository
 import com.agamy.storeops.data.repository.SalesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.math.round
+import kotlinx.coroutines.flow.combine
 
 
 data class PosUiState(
@@ -28,7 +31,9 @@ data class PosUiState(
     val paidText: String = "",
     val paymentMethod: PaymentMethod = PaymentMethod.CASH,
     val isCheckingOut: Boolean = false,
-    val message: String? = null
+    val message: String? = null,
+    val customers: List<CustomerWithBalance> = emptyList(),
+    val selectedCustomerId: Long? = null
 ) {
     val subtotal: Long
         get() = cartItems.sumOf { it.lineTotal }
@@ -55,13 +60,17 @@ data class PosUiState(
             return round(pounds * 100).toLong()
         }
     }
+
+
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PosViewModel @Inject constructor(
     private val productRepository: ProductRepository,
-    private val salesRepository: SalesRepository
+    private val salesRepository: SalesRepository ,
+    private val customersRepository: CustomersRepository
+
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -71,6 +80,7 @@ class PosViewModel @Inject constructor(
     private val paymentMethod = MutableStateFlow(PaymentMethod.CASH)
     private val isCheckingOut = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
+    private val selectedCustomerId = MutableStateFlow<Long?>(null)
 
 
     private val products = query.flatMapLatest { search ->
@@ -84,7 +94,9 @@ class PosViewModel @Inject constructor(
         paidText,
         paymentMethod,
         isCheckingOut,
-        message
+        message,
+        customersRepository.observeCustomersWithBalance(),
+        selectedCustomerId
     ) { values ->
         PosUiState(
             products = values[0] as List<ProductEntity>,
@@ -94,7 +106,9 @@ class PosViewModel @Inject constructor(
             paidText = values[4] as String,
             paymentMethod = values[5] as PaymentMethod,
             isCheckingOut = values[6] as Boolean,
-            message = values[7] as String?
+            message = values[7] as String?,
+            customers = values[8] as List<CustomerWithBalance>,
+            selectedCustomerId = values[9] as Long?
         )
     }.stateIn(
         scope = viewModelScope,
@@ -176,6 +190,8 @@ class PosViewModel @Inject constructor(
         paymentMethod.value = value
     }
 
+
+
     fun clearMessage() {
         message.value = null
     }
@@ -202,14 +218,42 @@ class PosViewModel @Inject constructor(
                     cartItems = state.cartItems,
                     discount = state.discount,
                     paidAmount = state.paidAmount,
-                    paymentMethod = state.paymentMethod
+                    paymentMethod = state.paymentMethod,
+                    customerId = state.selectedCustomerId
                 )
                 clearCart()
+                selectedCustomerId.value = null
                 message.value = "تم حفظ الفاتورة رقم $invoiceId"
             } catch (e: Exception) {
                 message.value = e.message ?: "تعذر حفظ الفاتورة"
             } finally {
                 isCheckingOut.value = false
+            }
+        }
+    }
+
+    fun selectCustomer(customerId: Long?) {
+        selectedCustomerId.value = customerId
+    }
+
+    fun addCustomer(
+        name: String,
+        phone: String,
+        notes: String,
+        onResult: (Boolean) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                val customerId = customersRepository.addCustomer(
+                    name = name,
+                    phone = phone,
+                    notes = notes
+                )
+                selectedCustomerId.value = customerId
+                onResult(true)
+            } catch (e: Exception) {
+                message.value = e.message ?: "تعذر إضافة العميل"
+                onResult(false)
             }
         }
     }

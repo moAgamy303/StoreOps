@@ -17,7 +17,18 @@ enum class InvoiceStatus {
 
 @Entity(
     tableName = "invoices",
-    indices = [Index(value = ["createdAt"])]
+    foreignKeys = [
+        ForeignKey(
+            entity = CustomerEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["customerId"],
+            onDelete = ForeignKey.SET_NULL
+        )
+    ],
+    indices = [
+        Index("createdAt"),
+        Index("customerId")
+    ]
 )
 data class InvoiceEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -28,7 +39,8 @@ data class InvoiceEntity(
     val paymentMethod: PaymentMethod = PaymentMethod.CASH,
     val status: InvoiceStatus = InvoiceStatus.COMPLETED,
     val customerId: Long? = null,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis() ,
+
 )
 
 @Entity(
@@ -48,8 +60,8 @@ data class InvoiceEntity(
         )
     ],
     indices = [
-        Index(value = ["invoiceId"]),
-        Index(value = ["productId"])
+        Index("invoiceId"),
+        Index("productId")
     ]
 )
 data class InvoiceItemEntity(
