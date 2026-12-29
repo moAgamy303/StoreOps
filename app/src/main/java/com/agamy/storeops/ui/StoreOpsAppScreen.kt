@@ -30,16 +30,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.agamy.storeops.ui.customers.CustomersScreen
+import com.agamy.storeops.ui.dashboard.DashboardScreen
 import com.agamy.storeops.ui.invoices.InvoicesScreen
 import com.agamy.storeops.ui.more.MoreScreen
 import com.agamy.storeops.ui.pos.PosScreen
 import com.agamy.storeops.ui.products.ProductsScreen
 import com.agamy.storeops.ui.purchases.PurchasesScreen
+import com.agamy.storeops.ui.reports.ReportsScreen
 
 private data class Destination(
-    val route: String,
-    val label: String,
-    val icon: ImageVector
+    val route: String, val label: String, val icon: ImageVector
 )
 
 private val destinations = listOf(
@@ -62,61 +62,56 @@ fun StoreOpsAppScreen() {
             bottomBar = {
                 NavigationBar {
                     destinations.forEach { destination ->
-                        NavigationBarItem(
-                            selected = currentRoute == destination.route,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
+                        NavigationBarItem(selected = currentRoute == destination.route, onClick = {
+                            navController.navigate(destination.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
                                 }
-                            },
-                            icon = {
-                                Icon(destination.icon, contentDescription = destination.label)
-                            },
-                            label = { Text(destination.label) }
-                        )
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }, icon = {
+                            Icon(destination.icon, contentDescription = destination.label)
+                        }, label = { Text(destination.label) })
                     }
                 }
-            }
-        ) { innerPadding ->
+            }) { innerPadding ->
             NavHost(
                 navController = navController,
                 startDestination = "dashboard",
                 modifier = Modifier.padding(innerPadding)
             ) {
-                composable("dashboard") { PlaceholderScreen("لوحة المتابعة") }
+                composable("dashboard") {
+                    DashboardScreen(
+                        onOpenProducts = { navController.navigate("products") },
+                        onOpenPos = { navController.navigate("pos") },
+                        onOpenInvoices = { navController.navigate("invoices") },
+                        onOpenCustomers = { navController.navigate("customers") })
+                }
                 composable("products") { ProductsScreen() }
                 composable("pos") {
                     PosScreen(
-                        onOpenInvoices = { navController.navigate("invoices") }
-                    )
+                        onOpenInvoices = { navController.navigate("invoices") })
                 }
                 composable("invoices") {
                     InvoicesScreen(
-                        onBack = { navController.popBackStack() }
-                    )
+                        onBack = { navController.popBackStack() })
                 }
-                composable("reports") { PlaceholderScreen("التقارير") }
+                composable("reports") { ReportsScreen() }
                 composable("more") {
                     MoreScreen(
                         onOpenPurchases = { navController.navigate("purchases") },
                         onOpenInvoices = { navController.navigate("invoices") },
-                        onOpenCustomers = { navController.navigate("customers") }
-                    )
+                        onOpenCustomers = { navController.navigate("customers") })
                 }
 
                 composable("purchases") {
                     PurchasesScreen(
-                        onBack = { navController.popBackStack() }
-                    )
+                        onBack = { navController.popBackStack() })
                 }
                 composable("customers") {
                     CustomersScreen(
-                        onBack = { navController.popBackStack() }
-                    )
+                        onBack = { navController.popBackStack() })
                 }
             }
         }
@@ -126,8 +121,7 @@ fun StoreOpsAppScreen() {
 @Composable
 private fun PlaceholderScreen(title: String) {
     Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
+        modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center
     ) {
         Text(text = title, fontSize = 28.sp, fontWeight = FontWeight.Bold)
     }
