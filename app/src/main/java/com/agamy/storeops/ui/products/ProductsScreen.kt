@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.agamy.storeops.data.local.ProductEntity
+import com.agamy.storeops.ui.scanner.BarcodeScannerScreen
 
 @Composable
 fun ProductsScreen(
@@ -62,6 +63,7 @@ fun ProductsScreen(
     var showAddProduct by remember { mutableStateOf(false) }
     var selectedProduct by remember { mutableStateOf<ProductEntity?>(null) }
     var showCategories by remember { mutableStateOf(false) }
+    var showScanner by remember { mutableStateOf(false) }
 
 
     Box(
@@ -72,7 +74,8 @@ fun ProductsScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             ProductsHeader(
                 query = state.query,
-                onQueryChange = viewModel::onQueryChange
+                onQueryChange = viewModel::onQueryChange,
+                onScanClick = { showScanner = true }
             )
 
             LazyRow(
@@ -159,6 +162,17 @@ fun ProductsScreen(
         ) {
             Icon(Icons.Filled.Add, contentDescription = "إضافة منتج")
         }
+
+        if (showScanner) {
+            BarcodeScannerScreen(
+                onBarcodeScanned = { barcode ->
+                    viewModel.onCategorySelected(null)
+                    viewModel.onQueryChange(barcode)
+                    showScanner = false
+                },
+                onClose = { showScanner = false }
+            )
+        }
     }
 
 
@@ -210,7 +224,8 @@ fun ProductsScreen(
 @Composable
 private fun ProductsHeader(
     query: String,
-    onQueryChange: (String) -> Unit
+    onQueryChange: (String) -> Unit,
+    onScanClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -243,7 +258,7 @@ private fun ProductsHeader(
                 shape = CircleShape,
                 color = Color.White.copy(alpha = 0.16f)
             ) {
-                IconButton(onClick = { }) {
+                IconButton(onClick = onScanClick) {
                     Icon(
                         imageVector = Icons.Filled.QrCodeScanner,
                         contentDescription = "مسح الباركود",
@@ -302,7 +317,7 @@ private fun ProductCard(
     categoryName: String? ,
     onClick: () -> Unit
 
-    ) {
+) {
     val isLowStock = product.stockQuantity <= product.lowStockThreshold
 
     Card(

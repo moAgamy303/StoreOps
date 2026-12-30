@@ -145,6 +145,18 @@ class PosViewModel @Inject constructor(
         }
     }
 
+    fun addProductByBarcode(barcode: String) {
+        viewModelScope.launch {
+            val product = productRepository.getProductByBarcode(barcode)
+
+            if (product == null) {
+                message.value = "لا يوجد منتج بالباركود: $barcode"
+            } else {
+                addToCart(product)
+            }
+        }
+    }
+
     fun increaseQuantity(productId: Long) {
         cart.value = cart.value.map { item ->
             if (

@@ -31,6 +31,9 @@ class ProductRepository @Inject constructor(
     fun observeLowStockProducts(): Flow<List<ProductEntity>> =
         productDao.observeLowStockProducts()
 
+    suspend fun getProductByBarcode(barcode: String): ProductEntity? =
+        productDao.getProductByBarcode(barcode.trim())
+
     suspend fun addCategory(name: String): Long =
         categoryDao.insertCategory(CategoryEntity(name = name.trim()))
 

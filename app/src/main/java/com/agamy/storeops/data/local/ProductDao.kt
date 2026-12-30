@@ -44,6 +44,15 @@ interface ProductDao {
     @Query(
         """
         SELECT * FROM products
+        WHERE isArchived = 0 AND barcode = :barcode
+        LIMIT 1
+        """
+    )
+    suspend fun getProductByBarcode(barcode: String): ProductEntity?
+
+    @Query(
+        """
+        SELECT * FROM products
         WHERE isArchived = 0 AND stockQuantity <= lowStockThreshold
         ORDER BY stockQuantity ASC
         """

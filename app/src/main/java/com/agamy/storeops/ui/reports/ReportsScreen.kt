@@ -1,5 +1,10 @@
 package com.agamy.storeops.ui.reports
 
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,26 +25,36 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,12 +62,41 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.agamy.storeops.data.local.BestSeller
 import com.agamy.storeops.data.repository.ReportsPeriod
+import kotlinx.coroutines.launch
 
 @Composable
 fun ReportsScreen(
     viewModel: ReportsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var exportMessage by remember { mutableStateOf<String?>(null) }
+    var pendingExport by remember { mutableStateOf<ExportType?>(null) }
+
+    val createDocumentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        val exportType = pendingExport
+        pendingExport = null
+
+        if (uri == null || exportType == null) {
+            return@rememberLauncherForActivityResult
+        }
+
+        scope.launch {
+            exportMessage = try {
+                val csv = when (exportType) {
+                    ExportType.PRODUCTS -> viewModel.buildProductsCsv()
+                    ExportType.INVOICES -> viewModel.buildInvoicesCsv()
+                }
+                writeCsv(context, uri, csv)
+                "تم حفظ ملف CSV بنجاح"
+            } catch (exception: Exception) {
+                "حصلت مشكلة أثناء حفظ الملف: ${exception.message ?: "خطأ غير معروف"}"
+            }
+        }
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -239,6 +283,82 @@ fun ReportsScreen(
                 )
             }
         }
+
+        item {
+            SectionTitle(
+                title = "تصدير CSV",
+                subtitle = "احفظ المنتجات أو الفواتير في ملف يفتح في Excel"
+            )
+        }
+
+        item {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Button(
+                    onClick = {
+                        pendingExport = ExportType.PRODUCTS
+                        createDocumentLauncher.launch("storeops-products.csv")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.FileDownload,
+                        contentDescription = null
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("تصدير المنتجات CSV")
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        pendingExport = ExportType.INVOICES
+                        createDocumentLauncher.launch("storeops-invoices.csv")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.FileDownload,
+                        contentDescription = null
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("تصدير الفواتير CSV")
+                }
+            }
+        }
+    }
+
+    exportMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { exportMessage = null },
+            title = { Text("تصدير CSV") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = { exportMessage = null }) {
+                    Text("تمام")
+                }
+            }
+        )
+    }
+}
+
+private enum class ExportType {
+    PRODUCTS,
+    INVOICES
+}
+
+private fun writeCsv(
+    context: Context,
+    uri: Uri,
+    csv: String
+) {
+    val outputStream = context.contentResolver.openOutputStream(uri, "wt")
+        ?: error("مش قادر أفتح الملف للحفظ")
+
+    outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
+        writer.write("\uFEFF")
+        writer.write(csv)
     }
 }
 

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -61,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.agamy.storeops.data.local.PaymentMethod
 import com.agamy.storeops.data.local.ProductEntity
 import com.agamy.storeops.data.repository.CartItem
+import com.agamy.storeops.ui.scanner.BarcodeScannerScreen
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,6 +73,7 @@ fun PosScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showCart by remember { mutableStateOf(false) }
+    var showScanner by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -80,7 +83,8 @@ fun PosScreen(
         PosHeader(
             query = state.query,
             onQueryChange = viewModel::onQueryChange,
-            onOpenInvoices = onOpenInvoices
+            onOpenInvoices = onOpenInvoices,
+            onScanClick = { showScanner = true }
         )
 
         if (state.products.isEmpty()) {
@@ -170,6 +174,16 @@ fun PosScreen(
         }
     }
 
+    if (showScanner) {
+        BarcodeScannerScreen(
+            onBarcodeScanned = { barcode ->
+                showScanner = false
+                viewModel.addProductByBarcode(barcode)
+            },
+            onClose = { showScanner = false }
+        )
+    }
+
     state.message?.let { message ->
         AlertDialog(
             onDismissRequest = viewModel::clearMessage,
@@ -188,7 +202,8 @@ fun PosScreen(
 private fun PosHeader(
     query: String,
     onQueryChange: (String) -> Unit,
-    onOpenInvoices: () -> Unit
+    onOpenInvoices: () -> Unit,
+    onScanClick: () -> Unit
 ) {
 
 
@@ -213,6 +228,14 @@ private fun PosHeader(
                 Text(
                     text = "اختر المنتجات وأنشئ فاتورة جديدة",
                     color = Color.White.copy(alpha = 0.82f)
+                )
+            }
+
+            IconButton(onClick = onScanClick) {
+                Icon(
+                    imageVector = Icons.Filled.QrCodeScanner,
+                    contentDescription = "مسح الباركود",
+                    tint = Color.White
                 )
             }
 

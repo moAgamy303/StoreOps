@@ -2,6 +2,7 @@ package com.agamy.storeops.ui.reports
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.agamy.storeops.data.repository.ExportRepository
 import com.agamy.storeops.data.repository.ReportsData
 import com.agamy.storeops.data.repository.ReportsPeriod
 import com.agamy.storeops.data.repository.ReportsRepository
@@ -17,7 +18,9 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ReportsViewModel @Inject constructor(
-    private val reportsRepository: ReportsRepository
+    private val reportsRepository: ReportsRepository ,
+    private val exportRepository: ExportRepository
+
 ) : ViewModel() {
 
     private val selectedPeriod =
@@ -37,4 +40,13 @@ class ReportsViewModel @Inject constructor(
     fun selectPeriod(period: ReportsPeriod) {
         selectedPeriod.value = period
     }
+
+    suspend fun buildProductsCsv(): String {
+        return exportRepository.buildProductsCsv()
+    }
+
+    suspend fun buildInvoicesCsv(): String {
+        return exportRepository.buildInvoicesCsv()
+    }
+
 }
