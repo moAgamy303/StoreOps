@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.ReceiptLong
@@ -38,7 +39,8 @@ import androidx.compose.ui.unit.sp
 fun MoreScreen(
     onOpenPurchases: () -> Unit,
     onOpenInvoices: () -> Unit ,
-    onOpenCustomers: () -> Unit
+    onOpenCustomers: () -> Unit,
+    onOpenBackup: () -> Unit
 
 ) {
     Column(
@@ -92,6 +94,13 @@ fun MoreScreen(
                 subtitle = "أرصدة العملاء وفواتيرهم ودفعات السداد",
                 icon = Icons.Filled.People,
                 onClick = onOpenCustomers
+            )
+
+            MoreItem(
+                title = "النسخ الاحتياطي والاستعادة",
+                subtitle = "حفظ بيانات المحل في ملف أو استعادتها",
+                icon = Icons.Filled.Backup,
+                onClick = onOpenBackup
             )
         }
     }

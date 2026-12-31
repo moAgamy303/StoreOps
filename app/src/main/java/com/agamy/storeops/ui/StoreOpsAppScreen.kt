@@ -29,6 +29,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.agamy.storeops.ui.backup.BackupScreen
 import com.agamy.storeops.ui.customers.CustomersScreen
 import com.agamy.storeops.ui.dashboard.DashboardScreen
 import com.agamy.storeops.ui.invoices.InvoicesScreen
@@ -102,9 +103,14 @@ fun StoreOpsAppScreen() {
                     MoreScreen(
                         onOpenPurchases = { navController.navigate("purchases") },
                         onOpenInvoices = { navController.navigate("invoices") },
-                        onOpenCustomers = { navController.navigate("customers") })
+                        onOpenCustomers = { navController.navigate("customers") },
+                        onOpenBackup = { navController.navigate("backup") })
                 }
 
+                composable("backup") {
+                    BackupScreen(
+                        onBack = { navController.popBackStack() })
+                }
                 composable("purchases") {
                     PurchasesScreen(
                         onBack = { navController.popBackStack() })
